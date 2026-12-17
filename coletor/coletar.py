@@ -125,7 +125,9 @@ def coletar_caixa():
             raise RuntimeError(f"lista da Caixa {uf} não baixou")
         texto = r.content.decode("latin-1")
         rows = [l.split(";") for l in texto.splitlines() if l.count(";") > 8]
-        hi = next(i for i, f in enumerate(rows) if any("Cidade" in c for c in f))
+        hi = next((i for i, f in enumerate(rows) if any("Cidade" in c for c in f)), None)
+        if hi is None:
+            raise RuntimeError(f"{uf}: resposta inesperada (status {r.status_code}, {len(r.content)} bytes): {texto[:200]!r}")
         cab = [c.strip().lower() for c in rows[hi]]
         col = lambda *ks: next((i for i, h in enumerate(cab) if any(k in h for k in ks)), -1)
         c = dict(id=col("imóvel", "imovel"), uf=col("uf"), cid=col("cidade"), bai=col("bairro"),
@@ -254,6 +256,8 @@ def coletar_zuk():
             log("  Zuk erro:", e)
             break
         novos = {k: v for k, v in cartoes(rr.text, r"/imovel/").items() if k not in todos}
+        if len(todos) <= 60:
+            log(f"  Zuk /mais: token={'sim' if token else 'não'} status={rr.status_code} bytes={len(rr.text)} novos={len(novos)} início={rr.text[:120]!r}")
         if rr.status_code != 200 or not novos:
             break
         todos.update(novos)
@@ -354,7 +358,7 @@ def main():
             rows += r
             status[nome] = {"ok": True, "imoveis": len(r)}
         except Exception as e:  # mantém a coleta anterior dessa fonte
-            log(f"FALHOU {nome}: {e}")
+            log(f"FALHOU {nome}: {e!r}")
             velho = anterior.get(nome, [])
             rows += velho
             status[nome] = {"ok": False, "imoveis": len(velho), "erro": str(e)[:200]}
