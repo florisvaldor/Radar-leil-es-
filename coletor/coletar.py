@@ -22,6 +22,7 @@ from bs4 import BeautifulSoup
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SAIDA = os.path.join(RAIZ, "site", "data", "imoveis.json")
+CAIXA_PC = os.path.join(RAIZ, "coletor", "caixa_pc.json")
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/124.0 Safari/537.36")
 UFS = ("AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS "
@@ -360,6 +361,14 @@ def main():
         except Exception as e:  # mantém a coleta anterior dessa fonte
             log(f"FALHOU {nome}: {e!r}")
             velho = anterior.get(nome, [])
+            if nome == "Caixa" and os.path.exists(CAIXA_PC):  # coleta semanal feita pelo Chrome do computador
+                with open(CAIXA_PC, encoding="utf-8") as f:
+                    pc = json.load(f)
+                if pc.get("imoveis"):
+                    velho = pc["imoveis"]
+                    status[nome] = {"ok": True, "imoveis": len(velho), "via": f"computador em {pc.get('coletado', '?')}"}
+                    rows += velho
+                    continue
             rows += velho
             status[nome] = {"ok": False, "imoveis": len(velho), "erro": str(e)[:200]}
 

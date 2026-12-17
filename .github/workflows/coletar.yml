@@ -4,6 +4,9 @@ on:
   schedule:
     - cron: "30 8 * * *"   # todo dia às 05:30 (horário de Brasília)
   workflow_dispatch:        # botão "Run workflow" para rodar na hora
+  push:
+    paths:
+      - coletor/caixa_pc.json   # nova coleta da Caixa feita pelo computador
 
 permissions:
   contents: read
