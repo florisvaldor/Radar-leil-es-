@@ -1,0 +1,47 @@
+name: Coletar imóveis e publicar o site
+
+on:
+  schedule:
+    - cron: "30 8 * * *"   # todo dia às 05:30 (horário de Brasília)
+  workflow_dispatch:        # botão "Run workflow" para rodar na hora
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: coleta
+  cancel-in-progress: false
+
+jobs:
+  coletar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/configure-pages@v5
+        id: pages
+
+      - name: Trazer a coleta anterior (usada se alguma fonte falhar)
+        run: curl -fsSL "${{ steps.pages.outputs.base_url }}/data/imoveis.json" -o site/data/imoveis.json || echo "primeira coleta"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install requests beautifulsoup4
+
+      - name: Coletar Caixa, Zuk e Mega Leilões
+        run: python coletor/coletar.py
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - uses: actions/deploy-pages@v4
+        id: deployment
