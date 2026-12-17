@@ -247,20 +247,20 @@ def coletar_zuk():
     todos = cartoes(r.text, r"/imovel/")
     token_el = BeautifulSoup(r.text, "html.parser").find("input", {"name": "_token"})
     token = token_el.get("value") if token_el else ""
+    offset = 30
     for _ in range(300):
         try:
             rr = s.post(base + "/mais", timeout=40, headers={"X-Requested-With": "XMLHttpRequest", "Referer": base},
-                        data={"limit": "60", "count_imovel_zuk": str(len(todos)), "path": base,
+                        data={"limit": str(offset), "count_imovel_zuk": str(offset), "path": base,
                               "order": "data_leilao", "div_parceiro_count": "0", "_token": token})
         except requests.RequestException as e:
             log("  Zuk erro:", e)
             break
         novos = {k: v for k, v in cartoes(rr.text, r"/imovel/").items() if k not in todos}
-        if len(todos) <= 60:
-            log(f"  Zuk /mais: token={'sim' if token else 'não'} status={rr.status_code} bytes={len(rr.text)} novos={len(novos)} início={rr.text[:120]!r}")
         if rr.status_code != 200 or not novos:
             break
         todos.update(novos)
+        offset += 30
         time.sleep(1)
     out = [x for x in (ler_zuk(k if k.startswith("http") else "https://www.portalzuk.com.br" + k, t)
                        for k, t in todos.items()) if x]
