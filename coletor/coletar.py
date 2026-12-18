@@ -325,6 +325,69 @@ def coletar_mega():
     return out
 
 
+# ---------------------------------------------------------------- Frazão Leilões
+NAO_IMOVEL = re.compile(r"ve[íi]culo|kombi|caminh[ãa]o|moto(?:cicleta)?\b|carro|trator|m[áa]quina|sucata|equipamento", re.I)
+
+
+def ler_frazao(link, t):
+    m = re.search(r"Lote nº (\S+) \d+ \d+ (.+?), (.+?) ([A-Z]{2}) (.*?)(?= 1º Leilão| Leilão:| Valor)", t)
+    if not m or NAO_IMOVEL.search(m.group(2)):
+        return None
+    titulo, cidade, uf, end = m.group(2), m.group(3), m.group(4), m.group(5)
+    partes = re.split(r" (?:no|na|nos|nas|em|do|da) ", titulo, maxsplit=1)
+    tipo, bairro = partes[0], (partes[1] if len(partes) > 1 else "")
+    rx = r"Leilão: (\d{2}/\d{2}/\d{4}) às (\d{2})h(\d{2}) R\$ ([\d.,]+)"
+    l1, l2 = re.search("1º " + rx, t), re.search("2º " + rx, t)
+    lu = re.search(r"(?<!º )" + rx, t)
+    aval = preco = 0.0
+    datas = []
+    if l1:
+        aval = preco = num(l1.group(4))
+        datas.append(f"{l1.group(1)} - {l1.group(2)}h{l1.group(3)}")
+        if l2:
+            preco = num(l2.group(4))
+            datas.append(f"{l2.group(1)} - {l2.group(2)}h{l2.group(3)}")
+    elif lu:
+        preco = num(lu.group(4))
+        datas.append(f"{lu.group(1)} - {lu.group(2)}h{lu.group(3)}")
+    if not preco:
+        return None
+    ar = re.search(r"([\d.]+,\d+|[\d.]+) ?m²", t)
+    area = num(ar.group(1)) if ar else 0
+    ocup = "Desocupado" if re.search("desocupad", t, re.I) else ("Ocupado" if re.search(r"\bocupad", t, re.I) else "")
+    return {
+        "id": "FRAZAO-" + link.rstrip("/").split("/")[-1].split("-")[0], "fonte": "Frazão Leilões",
+        "uf": uf, "cidade": cidade.upper(), "bairro": bairro, "end": re.sub(r"\s*[\d.]+(?:,\d+)? ?m².*$", "", end)[:160],
+        "preco": round(preco, 2), "aval": round(aval, 2),
+        "desc": round(max(0, (1 - preco / aval) * 100), 2) if aval else 0,
+        "descricao": f"{tipo}{f', {area:g} de área privativa' if area else ''}. {titulo}",
+        "modal": "Leilão" if l1 or lu else "", "datas": " | ".join(datas), "ocup": ocup, "link": link,
+    }
+
+
+def coletar_frazao():
+    s = sessao()
+    base = "https://www.frazaoleiloes.com.br"
+    bids = set()
+    for pag in ("/", "/Home/Calendario", "/itau/leiloes", "/santander/leiloes", "/banco-inter/leiloes", "/judicial/leiloes"):
+        r = get(s, base + pag, tentativas=2)
+        if r:
+            bids.update(re.findall(r"/leilao/(\d+)/", r.text))
+        time.sleep(0.5)
+    if not bids:
+        raise RuntimeError("nenhum leilão encontrado na Frazão")
+    todos = {}
+    for bid in sorted(bids):
+        r = get(s, f"{base}/Sale/SearchLotResult?bid={bid}&limit=1000&start=0&page=1", tentativas=2)
+        if r:
+            for k, v in cartoes(r.text, r"/lote/").items():
+                todos.setdefault(k, v)
+        time.sleep(0.7)
+    out = [x for x in (ler_frazao(k if k.startswith("http") else base + k, t) for k, t in todos.items()) if x]
+    log(f"Frazão: {len(bids)} leilões, {len(out)} imóveis")
+    return out
+
+
 # ---------------------------------------------------------------- juntar
 ALIAS = {"RN|ASSU": "RN|ACU"}
 
@@ -363,7 +426,7 @@ def main():
                 anterior.setdefault(o.get("fonte", "Caixa"), []).append(o)
 
     rows, status = [], {}
-    for nome, fn in (("Caixa", coletar_caixa), ("Zuk", coletar_zuk), ("Mega Leilões", coletar_mega)):
+    for nome, fn in (("Caixa", coletar_caixa), ("Zuk", coletar_zuk), ("Mega Leilões", coletar_mega), ("Frazão Leilões", coletar_frazao)):
         try:
             r = fn()
             if not r:
