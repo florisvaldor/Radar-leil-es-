@@ -401,8 +401,16 @@ def coordenadas(rows):
     with open(os.path.join(RAIZ, "coletor", "municipios.csv"), encoding="utf-8") as f:
         for r in csv.DictReader(f):
             mun[CODUF[r["codigo_uf"]] + "|" + norm(r["nome"])] = (float(r["latitude"]), float(r["longitude"]), r["nome"])
+    por_nome = {}
+    for chave in mun:
+        uf_, nome_ = chave.split("|", 1)
+        por_nome.setdefault(nome_, []).append(uf_)
     sem = set()
     for o in rows:
+        if not o.get("uf"):  # sem estado: usa o da cidade, se o nome for único no Brasil
+            ufs = por_nome.get(norm(o["cidade"]), [])
+            if len(ufs) == 1:
+                o["uf"] = ufs[0]
         k = o["uf"] + "|" + norm(o["cidade"])
         k = ALIAS.get(k, k)
         p = mun.get(k)
