@@ -450,6 +450,20 @@ def main():
             rows += velho
             status[nome] = {"ok": False, "imoveis": len(velho), "erro": str(e)[:200]}
 
+    # Fontes coletadas pelo Chrome do computador (bloqueiam robôs na nuvem): coletor/<nome>_pc.json
+    import glob
+    for arq in sorted(glob.glob(os.path.join(RAIZ, "coletor", "*_pc.json"))):
+        if arq == CAIXA_PC:
+            continue
+        try:
+            with open(arq, encoding="utf-8") as f:
+                pc = json.load(f)
+            itens = pc.get("imoveis") or []
+            rows += itens
+            status[pc.get("fonte", os.path.basename(arq))] = {"ok": True, "imoveis": len(itens), "via": f"computador em {pc.get('coletado', '?')}"}
+        except Exception as e:
+            log(f"FALHOU {arq}: {e!r}")
+
     coordenadas(rows)
     agora = dt.datetime.now(dt.timezone(dt.timedelta(hours=-3))).strftime("%d/%m/%Y %H:%M")
     os.makedirs(os.path.dirname(SAIDA), exist_ok=True)
