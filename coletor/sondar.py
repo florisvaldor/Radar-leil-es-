@@ -15,5 +15,10 @@ for url in sys.argv[1:]:
     print("links", len(links)); [print("  ", l[:150]) for l in links[:15]]
     apis = sorted(set(re.findall(r'https?://[a-z0-9.-]*(?:api|query|search|graphql)[a-z0-9.-]*[^"\'\s<>]*', t, re.I)))
     print("apis", len(apis)); [print("  ", a[:160]) for a in apis[:15]]
+    for pat in (r"\$\.(?:ajax|post|get)\(", r"fetch\(", r"url\s*:", r"prd-api", r"/api/", r"\.ashx", r"axios"):
+        for m in list(re.finditer(pat, t))[:4]:
+            print("  ctx", pat, "::", t[max(0, m.start()-60):m.start()+200].replace("\n", " ")[:260])
+    m = re.search(r'id="__NEXT_DATA__"[^>]*>(.{0,1500})', t, re.S)
+    if m: print("NEXT_DATA:", m.group(1)[:1500])
     if "json" in (r.headers.get("content-type") or ""):
         print("json:", t[:1500])
