@@ -184,6 +184,8 @@ function build(o,sample){
   const hoje=new Date();hoje.setHours(0,0,0,0);
   o.prox=(o.datas||'').split('|').map(s=>s.trim()).filter(s=>{const m=s.match(/(\d{2})\/(\d{2})\/(\d{4})/);return m&&new Date(+m[3],m[2]-1,+m[1])>=hoje})[0]||'';
   for(const k of ['ocup','fin','fgts','cons'])if(!o[k])o[k]='?';
+  if(o.modalTxt==null)o.modalTxt=o.modal||'';
+  {const m=o.modalTxt.toLowerCase();o.modal=/judicial/.test(m)&&!/extra/.test(m)?'Leil\u00e3o judicial':/licita/.test(m)?'Licita\u00e7\u00e3o aberta':/direta/.test(m)?'Venda direta':/venda online/.test(m)?'Venda online':/leil/.test(m)?'Leil\u00e3o':(o.modalTxt||'Outra')}
   o.sample=!!sample;
   return o;
 }
@@ -266,12 +268,12 @@ function opts(sel,vals,label){const cur=sel.value;sel.innerHTML=`<option value="
 function fillSelects(){
   const u=[...new Set(DATA.map(o=>o.uf))].sort();
   opts($('#uf'),u,'Todos');
-  opts($('#fonte'),[...new Set(DATA.map(o=>o.fonte||'Caixa'))].sort(),'Todas');
-  opts($('#tipo'),[...new Set(DATA.map(o=>o.tipo))].sort(),'Todos');
-  opts($('#modal'),[...new Set(DATA.map(o=>o.modal).filter(Boolean))].sort(),'Todas');
+  opts($('#fonte'),[...new Set(DATA.map(o=>o.fonte||'Caixa'))].sort((a,b)=>String(a).localeCompare(String(b),'pt-BR')),'Todas');
+  opts($('#tipo'),[...new Set(DATA.map(o=>o.tipo))].sort((a,b)=>String(a).localeCompare(String(b),'pt-BR')),'Todos');
+  opts($('#modal'),[...new Set(DATA.map(o=>o.modal).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),'pt-BR')),'Todas');
   fillCities();
 }
-function fillCities(){const uf=$('#uf').value;opts($('#cidade'),[...new Set(DATA.filter(o=>!uf||o.uf===uf).map(o=>o.cidade))].sort(),'Todas')}
+function fillCities(){const uf=$('#uf').value;opts($('#cidade'),[...new Set(DATA.filter(o=>!uf||o.uf===uf).map(o=>o.cidade))].sort((a,b)=>String(a).localeCompare(String(b),'pt-BR')),'Todas')}
 function filtered(){
   const g=id=>$('#'+id).value,q=g('q').toLowerCase(),pmin=num(g('pmin')),pmax=num(g('pmax')),dmin=+g('dmin'),qto=+g('qto');
   let r=DATA.filter(o=>{
@@ -349,7 +351,7 @@ function ficha(o){
   const sel=(k,lab,op)=>`<div><label for="f_${k}">${lab}</label><select id="f_${k}">${op.map(v=>`<option value="${v}" ${(n[k]||o[k]||'?')===v?'selected':''}>${v==='?'?'Não informado':v}</option>`).join('')}</select></div>`;
   if(!o.link&&/^\d{8,}$/.test(o.id))o.link='https://venda-imoveis.caixa.gov.br/sistema/detalhe-imovel.asp?hdnOrigem=index&hdnimovel='+o.id;
   const link=o.link?`<a class="btn" href="${esc(o.link)}" target="_blank" rel="noopener">Abrir na Caixa</a>`:'';
-  $('#ficha').innerHTML=`<div class="fh"><div class="sub">${esc(o.id)} · ${esc(o.modal)}${o.sample?' · exemplo fictício':''}</div><h3>${esc(o.tipo)} em ${esc(o.bairro)}, ${esc(o.cidade)}/${esc(o.uf)}</h3><div class="sub">${esc(o.end)}</div></div>
+  $('#ficha').innerHTML=`<div class="fh"><div class="sub">${esc(o.id)} · ${esc(o.modalTxt||o.modal)}${o.sample?' · exemplo fictício':''}</div><h3>${esc(o.tipo)} em ${esc(o.bairro)}, ${esc(o.cidade)}/${esc(o.uf)}</h3><div class="sub">${esc(o.end)}</div></div>
   <div class="fb">
   <div class="facts">
    <div class="fact" style="grid-column:1/-1"><b style="color:${sc(s)}">Nota ${s}</b><span>${parts(o).map(x=>`${esc(x[0])} <b style="display:inline;font-size:13px;color:${x[1]<0?'var(--red)':'var(--green)'}">${x[1]>0?'+':''}${x[1]}</b>`).join(' · ')}</span></div>

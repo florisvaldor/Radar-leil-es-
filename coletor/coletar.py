@@ -326,21 +326,33 @@ def coletar_mega():
 
 
 # ---------------------------------------------------------------- juntar
+ALIAS = {"RN|ASSU": "RN|ACU"}
+
+
 def coordenadas(rows):
+    """Põe latitude/longitude e o nome oficial da cidade (com acentos), igual para todas as fontes."""
     mun = {}
     with open(os.path.join(RAIZ, "coletor", "municipios.csv"), encoding="utf-8") as f:
         for r in csv.DictReader(f):
-            mun[CODUF[r["codigo_uf"]] + "|" + norm(r["nome"])] = (float(r["latitude"]), float(r["longitude"]))
-    sem = 0
+            mun[CODUF[r["codigo_uf"]] + "|" + norm(r["nome"])] = (float(r["latitude"]), float(r["longitude"]), r["nome"])
+    sem = set()
     for o in rows:
-        p = mun.get(o["uf"] + "|" + norm(o["cidade"]))
-        if not p:
-            sem += 1
+        k = o["uf"] + "|" + norm(o["cidade"])
+        k = ALIAS.get(k, k)
+        p = mun.get(k)
+        if p:
+            o["cidade"] = p[2]
+        elif o["uf"] == "DF":  # regiões administrativas do DF: ponto de Brasília, mantém o nome
+            p = mun.get("DF|BRASILIA")
+            o["cidade"] = str(o["cidade"]).title()
+        else:
+            o["cidade"] = str(o["cidade"]).title()
+            sem.add(k)
             continue
         h = hashlib.md5(o["id"].encode()).digest()  # espalha os pontos da mesma cidade
         o["lat"] = round(p[0] + (h[0] - 128) / 128 * 0.025, 5)
         o["lon"] = round(p[1] + (h[1] - 128) / 128 * 0.025, 5)
-    log(f"Sem localização: {sem}")
+    log(f"Cidades sem localização: {sorted(sem)[:30]}")
 
 
 def main():
