@@ -334,6 +334,9 @@ def ler_frazao(link, t):
     if not m or NAO_IMOVEL.search(m.group(2)):
         return None
     titulo, cidade, uf, end = m.group(2), m.group(3), m.group(4), m.group(5)
+    cidade = cidade.strip(" ,")
+    if "," in cidade:  # "Jardim Prudente, São Paulo": bairro antes da vírgula
+        titulo, cidade = titulo + " em " + cidade.rsplit(",", 1)[0].strip(), cidade.rsplit(",", 1)[1].strip()
     partes = re.split(r" (?:no|na|nos|nas|em|do|da) ", titulo, maxsplit=1)
     tipo, bairro = partes[0], (partes[1] if len(partes) > 1 else "")
     rx = r"Leilão: (\d{2}/\d{2}/\d{4}) às (\d{2})h(\d{2}) R\$ ([\d.,]+)"
