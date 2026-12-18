@@ -1,0 +1,14 @@
+name: Sondar sites
+on:
+  workflow_dispatch:
+    inputs:
+      urls:
+        description: URLs separadas por espaço
+        required: true
+jobs:
+  sondar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install requests
+      - run: python coletor/sondar.py ${{ inputs.urls }}
