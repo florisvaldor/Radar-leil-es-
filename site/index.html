@@ -171,8 +171,9 @@ const SAMPLE=[
 function yn(t,re){if(!t)return '?';const m=t.match(re);return m?m[0]:'?'}
 function build(o,sample){
   const d=o.descricao||'';
-  o.tipo=(d.split(',')[0]||'Outro').trim()||'Outro';
-  const tp=o.tipo.toLowerCase();
+  const bruto=(d.split(/[,.]/)[0]||'').trim();
+  const tp=(bruto||d).toLowerCase();
+  o.tipo=/apart|flat|kitnet|cobertura|studio|est\u00fadio/.test(tp)?'Apartamento':/casa|sobrado|resid/.test(tp)?'Casa':/rural|fazenda|s\u00edtio|sitio|ch\u00e1cara|chacara|gleba/.test(tp)?'Rural':/galp|armaz|industr/.test(tp)?'Galp\u00e3o':/pr\u00e9dio|predio|edif/.test(tp)?'Pr\u00e9dio':/sala|loja|comerc|escrit|ag\u00eancia|agencia|ponto/.test(tp)?'Sala ou loja':/garagem|vaga|box/.test(tp)?'Vaga de garagem':/terreno|lote|\u00e1rea|area/.test(tp)?'Terreno':'Outros';
   o.cat=/rural|fazenda|sítio|sitio|chácara|chacara|gleba/.test(tp)?'Rural':/terreno|lote/.test(tp)?'Terreno':/comerc|loja|sala|galp|prédio|predio|escrit|industr|armaz|box|garagem|vaga/.test(tp)?'Comercial':/casa|apart|sobrado|kitnet|flat|resid|cobertura|duplex|triplex|studio|estúdio/.test(tp)?'Residencial':'Outros';
   const g=re=>{const m=d.match(re);return m?num(m[1]):0};
   o.area=g(/([\d.,]+)\s*de área privativa/i)||g(/([\d.,]+)\s*de área total/i);
